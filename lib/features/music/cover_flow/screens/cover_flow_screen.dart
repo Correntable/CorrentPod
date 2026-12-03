@@ -79,14 +79,14 @@ class _CoverFlowScreenState extends ConsumerState<_CoverFlowView>
       widget.appearance == CoverFlowAppearance.big ? 0.54 : 0.14;
 
   @override
-  List<AlbumModel> get displayItems => ref.read(albumDetailsProvider);
+  List<AlbumModel> get displayItems => ref.read(coverFlowAlbumsProvider);
 
   @override
   void onSelectPressed() =>
       _chooseAlbum(_wheelMotion.target ?? selectedDisplayItem);
 
   void _chooseAlbum(int index) {
-    final albumDetail = ref.read(albumDetailsProvider).elementAt(index);
+    final albumDetail = ref.read(coverFlowAlbumsProvider).elementAt(index);
     unawaited(
       context.pushNamed(Routes.coverFlowSelection.name, extra: albumDetail),
     );
@@ -94,7 +94,7 @@ class _CoverFlowScreenState extends ConsumerState<_CoverFlowView>
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(albumDetailsProvider);
+    ref.watch(coverFlowAlbumsProvider);
     restorePageSelection();
     if (displayItems.isEmpty) {
       return CupertinoPageScaffold(
