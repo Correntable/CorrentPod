@@ -2,93 +2,36 @@ import 'package:classipod/core/constants/constants.dart';
 import 'package:classipod/core/extensions/build_context_extensions.dart';
 import 'package:classipod/core/extensions/go_router_extensions.dart';
 import 'package:classipod/core/navigation/routes.dart';
-import 'package:classipod/core/services/audio_player_service.dart';
 import 'package:classipod/features/custom_screen_elements/custom_screen.dart';
 import 'package:classipod/features/menu/controller/split_screen_controller.dart';
 import 'package:classipod/features/menu/models/split_screen_type.dart';
-import 'package:classipod/features/now_playing/provider/now_playing_details_provider.dart';
-import 'package:classipod/features/settings/controller/settings_preferences_controller.dart';
-import 'package:classipod/features/settings/controller/shuffle_algorithm_controller.dart';
-import 'package:classipod/features/settings/models/settings_preferences_model.dart';
+import 'package:classipod/features/settings/models/settings_group.dart';
 import 'package:classipod/features/settings/widgets/settings_list_tile.dart';
-import 'package:classipod/features/shake_shuffle/shake_shuffle.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// First level of the Settings menu.
 enum _SettingsDisplayItems {
-  shuffle,
-  shuffleAlgorithm,
-  repeat,
-  language,
-  appTheme,
-  coverFlowAppearance,
-  deviceColor,
-  clickWheelSize,
-  clickWheelSensitivity,
-  isTouchScreenEnabled,
-  vibrate,
-  clickWheelSound,
-  shakeToShuffle,
-  volumeMode,
-  splitScreenEnabled,
-  immersiveMode,
-  showAppTutorial,
-  librarySettings,
-  resetSettings,
+  general,
+  lookAndSound,
+  behaviour,
   donate,
-  info,
   about;
 
-  String title(BuildContext context) {
-    switch (this) {
-      case shuffle:
-        return context.localization.shuffleSettingTitle;
-      case shuffleAlgorithm:
-        return 'Shuffle Type';
-      case repeat:
-        return context.localization.repeatModeSettingTitle;
-      case language:
-        return context.localization.languageScreenTitle;
-      case coverFlowAppearance:
-        return context.localization.coverFlowAppearanceSettingTitle;
-      case appTheme:
-        return context.localization.themeSettingTitle;
-      case isTouchScreenEnabled:
-        return context.localization.touchScreenSettingTitle;
-      case deviceColor:
-        return context.localization.deviceColorSettingTitle;
-      case clickWheelSize:
-        return context.localization.clickWheelSizeSettingTitle;
-      case clickWheelSensitivity:
-        return context.localization.clickWheelSensitivitySettingTitle;
-      case volumeMode:
-        return context.localization.volumeModeSettingTitle;
-      case vibrate:
-        return context.localization.vibrateSettingTitle;
-      case clickWheelSound:
-        return context.localization.clickWheelSettingTitle;
-      case shakeToShuffle:
-        return 'Shake to Shuffle';
-      case splitScreenEnabled:
-        return context.localization.splitScreenSettingTitle;
-      case immersiveMode:
-        return context.localization.immersiveModeSettingTitle;
-      case showAppTutorial:
-        return context.localization.showAppTutorialSettingTitle;
-      case librarySettings:
-        return context.localization.librarySettingsScreenTitle;
-      case resetSettings:
-        return context.localization.resetSettingsTitle;
-      case donate:
-        return context.localization.donateSettingTitle;
-      case info:
-        return 'Info';
-      case about:
-        return context.localization.aboutScreenTitle;
-    }
-  }
+  String title(BuildContext context) => switch (this) {
+    general => SettingsGroup.general.title(context),
+    lookAndSound => SettingsGroup.lookAndSound.title(context),
+    behaviour => SettingsGroup.behaviour.title(context),
+    donate => context.localization.donateSettingTitle,
+    about => context.localization.aboutScreenTitle,
+  };
+
+  SplitScreenType get preview => switch (this) {
+    donate => SplitScreenType.donate,
+    general || lookAndSound || behaviour || about => SplitScreenType.settings,
+  };
 }
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -113,251 +56,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _settingAction(_SettingsDisplayItems settingItem) async {
     setState(() => selectedDisplayItem = displayItems.indexOf(settingItem));
     switch (settingItem) {
-      case _SettingsDisplayItems.about:
-        context.goNamed(Routes.about.name);
-        break;
-      case _SettingsDisplayItems.info:
-        context.goNamed(Routes.info.name);
-        break;
-      case _SettingsDisplayItems.language:
-        context.goNamed(Routes.language.name);
-        break;
-      case _SettingsDisplayItems.shuffle:
-        await ref.read(settingsPreferencesControllerProvider.notifier).toggleShuffleMode();
-        break;
-      case _SettingsDisplayItems.shuffleAlgorithm:
-        await ref.read(shuffleAlgorithmProvider.notifier).toggle();
-        break;
-      case _SettingsDisplayItems.repeat:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleRepeatMode();
-        break;
-      case _SettingsDisplayItems.coverFlowAppearance:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleCoverFlowAppearance();
-        break;
-      case _SettingsDisplayItems.appTheme:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleAppTheme();
-        break;
-      case _SettingsDisplayItems.deviceColor:
-        context.goNamed(Routes.deviceColor.name);
-        break;
-      case _SettingsDisplayItems.clickWheelSize:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleClickWheelSize();
-        break;
-      case _SettingsDisplayItems.clickWheelSensitivity:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleClickWheelSensitivity();
-        break;
-      case _SettingsDisplayItems.isTouchScreenEnabled:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleTouchScreen();
-        break;
-      case _SettingsDisplayItems.vibrate:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleVibrate();
-        break;
-      case _SettingsDisplayItems.clickWheelSound:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleClickWheelSound();
-        break;
-      case _SettingsDisplayItems.shakeToShuffle:
-        await ref.read(shakeToShuffleProvider.notifier).toggle();
-        break;
-      case _SettingsDisplayItems.volumeMode:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleVolumeMode();
-        break;
-      case _SettingsDisplayItems.splitScreenEnabled:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleSplitScreen();
-        break;
-      case _SettingsDisplayItems.immersiveMode:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .toggleImmersiveMode();
-        break;
-      case _SettingsDisplayItems.showAppTutorial:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .showAppTutorial();
-        break;
-      case _SettingsDisplayItems.librarySettings:
-        context.goNamed(Routes.librarySettings.name);
-        break;
-      case _SettingsDisplayItems.resetSettings:
-        await ref
-            .read(settingsPreferencesControllerProvider.notifier)
-            .resetSettings();
-        break;
+      case _SettingsDisplayItems.general:
+        context.goNamed(Routes.settingsGeneral.name);
+      case _SettingsDisplayItems.lookAndSound:
+        context.goNamed(Routes.settingsLookAndSound.name);
+      case _SettingsDisplayItems.behaviour:
+        context.goNamed(Routes.settingsBehaviour.name);
       case _SettingsDisplayItems.donate:
         await launchUrl(
           Uri.parse(Constants.donationLinkUrl),
           mode: LaunchMode.externalApplication,
         );
-        break;
-    }
-  }
-
-  bool? _isOn(
-    SettingsPreferencesModel settingsState,
-    _SettingsDisplayItems settingsItem,
-  ) {
-    switch (settingsItem) {
-      case _SettingsDisplayItems.isTouchScreenEnabled:
-        return settingsState.isTouchScreenEnabled;
-      case _SettingsDisplayItems.vibrate:
-        return settingsState.vibrate;
-      case _SettingsDisplayItems.clickWheelSound:
-        return settingsState.clickWheelSound;
-      case _SettingsDisplayItems.splitScreenEnabled:
-        return settingsState.splitScreenEnabled;
-      case _SettingsDisplayItems.immersiveMode:
-        return settingsState.immersiveMode;
-      default:
-        return null;
-    }
-  }
-
-  String? _getValue(
-    SettingsPreferencesModel settingsState,
-    _SettingsDisplayItems settingsItem,
-  ) {
-    switch (settingsItem) {
-      case _SettingsDisplayItems.shuffle:
-        return settingsState.shuffleMode.title(context);
-      case _SettingsDisplayItems.shuffleAlgorithm:
-        return ref.watch(shuffleAlgorithmProvider).title;
-      case _SettingsDisplayItems.deviceColor:
-        return settingsState.deviceColor.title(context);
-      case _SettingsDisplayItems.clickWheelSize:
-        return settingsState.clickWheelSize.title(context);
-      case _SettingsDisplayItems.clickWheelSensitivity:
-        return settingsState.clickWheelSensitivity.title(context);
-      case _SettingsDisplayItems.coverFlowAppearance:
-        return settingsState.coverFlowAppearance.title(context);
-      case _SettingsDisplayItems.appTheme:
-        return settingsState.appTheme.title(context);
-      case _SettingsDisplayItems.repeat:
-        return settingsState.repeatMode.title(context);
-      case _SettingsDisplayItems.volumeMode:
-        return settingsState.volumeMode.title(context);
-      case _SettingsDisplayItems.shakeToShuffle:
-        return ref.watch(shakeToShuffleProvider)
-            ? context.localization.tileValueOn
-            : context.localization.tileValueOff;
-      default:
-        final bool? isOn = _isOn(settingsState, settingsItem);
-        if (isOn != null) {
-          if (isOn) {
-            return context.localization.tileValueOn;
-          } else {
-            return context.localization.tileValueOff;
-          }
-        }
-        return null;
+      case _SettingsDisplayItems.about:
+        context.goNamed(Routes.about.name);
     }
   }
 
   void _changeSplitScreenType() {
     if (!mounted || context.router.locationNamed != routeName) return;
-    switch (displayItems[selectedDisplayItem]) {
-      case _SettingsDisplayItems.language:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.language;
-        break;
-
-      case _SettingsDisplayItems.deviceColor:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.deviceColor;
-        break;
-      case _SettingsDisplayItems.appTheme:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.appTheme;
-        break;
-      case _SettingsDisplayItems.clickWheelSize:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.clickWheelSize;
-        break;
-      case _SettingsDisplayItems.clickWheelSensitivity:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.clickWheelSensitivity;
-        break;
-      case _SettingsDisplayItems.isTouchScreenEnabled:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.touchScreen;
-        break;
-      case _SettingsDisplayItems.shuffle:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.shuffle;
-        break;
-      case _SettingsDisplayItems.shuffleAlgorithm:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.shuffleAlgorithm;
-        break;
-      case _SettingsDisplayItems.repeat:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.repeat;
-        break;
-      case _SettingsDisplayItems.vibrate:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.vibrate;
-        break;
-      case _SettingsDisplayItems.clickWheelSound:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.clickWheelSound;
-        break;
-      case _SettingsDisplayItems.volumeMode:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.volumeMode;
-        break;
-      case _SettingsDisplayItems.splitScreenEnabled:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.splitScreenMode;
-        break;
-      case _SettingsDisplayItems.immersiveMode:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.immersiveMode;
-        break;
-      case _SettingsDisplayItems.showAppTutorial:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.showTutorialScreen;
-        break;
-      case _SettingsDisplayItems.librarySettings:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.librarySettings;
-        break;
-      case _SettingsDisplayItems.resetSettings:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.resetSettings;
-        break;
-      case _SettingsDisplayItems.donate:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.donate;
-        break;
-      default:
-        ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
-            SplitScreenType.settings;
-        break;
-    }
+    ref.read(splitScreenControllerProvider.notifier).changeSplitScreenType =
+        displayItems[selectedDisplayItem].preview;
   }
 
   @override
   Widget build(BuildContext context) {
-    final settingsState = ref.watch(settingsPreferencesControllerProvider);
-
     _changeSplitScreenType();
 
     return CupertinoPageScaffold(
@@ -376,7 +98,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ),
                 itemBuilder: (context, index) => SettingsListTile(
                   text: displayItems[index].title(context),
-                  value: _getValue(settingsState, displayItems[index]),
                   isSelected: selectedDisplayItem == index,
                   onTap: () async => _settingAction(displayItems[index]),
                 ),
