@@ -32,6 +32,7 @@ import 'package:classipod/features/now_playing/screen/now_playing_screen.dart';
 import 'package:classipod/features/now_playing/widgets/now_playing_idle_navigation.dart';
 import 'package:classipod/features/settings/controller/exclude_directories_controller.dart';
 import 'package:classipod/features/settings/controller/settings_preferences_controller.dart';
+import 'package:classipod/features/settings/models/settings_group.dart';
 import 'package:classipod/features/settings/screens/about_screen.dart';
 import 'package:classipod/features/settings/screens/device_info_screen.dart';
 import 'package:classipod/features/settings/screens/device_color_selection_screen.dart';
@@ -39,6 +40,7 @@ import 'package:classipod/features/settings/screens/exclude_directories_screen.d
 import 'package:classipod/features/settings/screens/language_selection_screen.dart';
 import 'package:classipod/features/settings/screens/library_settings_screen.dart';
 import 'package:classipod/features/settings/screens/missing_tracks_screen.dart';
+import 'package:classipod/features/settings/screens/settings_group_screen.dart';
 import 'package:classipod/features/settings/screens/settings_preferences_screen.dart';
 import 'package:classipod/features/sleep_timer/screens/sleep_timer_screen.dart';
 import 'package:classipod/features/status_bar/controller/status_bar_transition_observer.dart';
@@ -52,6 +54,9 @@ enum Routes {
   splash,
   menu,
   settings,
+  settingsGeneral,
+  settingsLookAndSound,
+  settingsBehaviour,
   librarySettings,
   info,
   about,
@@ -97,6 +102,12 @@ enum Routes {
         return context.localization.menuScreenTitle;
       case settings:
         return context.localization.settingsScreenTitle;
+      case settingsGeneral:
+        return SettingsGroup.general.title(context);
+      case settingsLookAndSound:
+        return SettingsGroup.lookAndSound.title(context);
+      case settingsBehaviour:
+        return SettingsGroup.behaviour.title(context);
       case librarySettings:
         return context.localization.librarySettingsScreenTitle;
       case info:
@@ -243,11 +254,117 @@ final routerProvider = Provider(
                         const CupertinoPage(child: SettingsScreen()),
                     routes: [
                       GoRoute(
-                        path: Routes.info.name,
-                        name: Routes.info.name,
-                        parentNavigatorKey: rootNavigatorKey,
-                        pageBuilder: (context, state) => const CupertinoPage(
-                          child: ScreenPageContent(child: DeviceInfoScreen()),
+                        path: Routes.settingsGeneral.name,
+                        name: Routes.settingsGeneral.name,
+                        parentNavigatorKey: menuNavigatorKey,
+                        pageBuilder: (context, state) => CupertinoPage(
+                          key: state.pageKey,
+                          child: const SettingsGroupScreen(
+                            group: SettingsGroup.general,
+                          ),
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: Routes.info.name,
+                            name: Routes.info.name,
+                            parentNavigatorKey: rootNavigatorKey,
+                            pageBuilder: (context, state) =>
+                                const CupertinoPage(
+                                  child: ScreenPageContent(
+                                    child: DeviceInfoScreen(),
+                                  ),
+                                ),
+                          ),
+                          GoRoute(
+                            path: Routes.language.name,
+                            name: Routes.language.name,
+                            parentNavigatorKey: menuNavigatorKey,
+                            pageBuilder: (context, state) =>
+                                const CupertinoPage(
+                                  child: LanguageSelectionScreen(),
+                                ),
+                          ),
+                          GoRoute(
+                            path: Routes.librarySettings.name,
+                            name: Routes.librarySettings.name,
+                            parentNavigatorKey: menuNavigatorKey,
+                            pageBuilder: (context, state) =>
+                                const CupertinoPage(
+                                  child: LibrarySettingsScreen(),
+                                ),
+                            routes: [
+                              GoRoute(
+                                path: Routes.missingTracks.name,
+                                name: Routes.missingTracks.name,
+                                parentNavigatorKey: rootNavigatorKey,
+                                pageBuilder: (context, state) =>
+                                    const CupertinoPage(
+                                      child: ScreenPageContent(
+                                        child: MissingTracksScreen(),
+                                      ),
+                                    ),
+                              ),
+                              GoRoute(
+                                path: Routes.excludeDirectories.name,
+                                name: Routes.excludeDirectories.name,
+                                parentNavigatorKey: rootNavigatorKey,
+                                onExit: (context, state) async {
+                                  final changed = ref
+                                      .read(
+                                        excludedDirectoriesProvider.notifier,
+                                      )
+                                      .takeExclusionChanges();
+                                  if (!changed) return true;
+                                  await ref
+                                      .read(
+                                        settingsPreferencesControllerProvider
+                                            .notifier,
+                                      )
+                                      .refreshLibrary();
+                                  return true;
+                                },
+                                pageBuilder: (context, state) =>
+                                    const CupertinoPage(
+                                      child: ScreenPageContent(
+                                        child: ExcludeDirectoriesScreen(),
+                                      ),
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: Routes.settingsLookAndSound.name,
+                        name: Routes.settingsLookAndSound.name,
+                        parentNavigatorKey: menuNavigatorKey,
+                        pageBuilder: (context, state) => CupertinoPage(
+                          key: state.pageKey,
+                          child: const SettingsGroupScreen(
+                            group: SettingsGroup.lookAndSound,
+                          ),
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: Routes.deviceColor.name,
+                            name: Routes.deviceColor.name,
+                            parentNavigatorKey: menuNavigatorKey,
+                            pageBuilder: (context, state) =>
+                                const CupertinoPage(
+                                  child: DeviceColorSelectionScreen(),
+                                ),
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: Routes.settingsBehaviour.name,
+                        name: Routes.settingsBehaviour.name,
+                        parentNavigatorKey: menuNavigatorKey,
+                        pageBuilder: (context, state) => CupertinoPage(
+                          key: state.pageKey,
+                          child: const SettingsGroupScreen(
+                            group: SettingsGroup.behaviour,
+                          ),
                         ),
                       ),
                       GoRoute(
@@ -257,66 +374,6 @@ final routerProvider = Provider(
                         pageBuilder: (context, state) => const CupertinoPage(
                           child: ScreenPageContent(child: AboutScreen()),
                         ),
-                      ),
-                      GoRoute(
-                        path: Routes.language.name,
-                        name: Routes.language.name,
-                        parentNavigatorKey: menuNavigatorKey,
-                        pageBuilder: (context, state) => const CupertinoPage(
-                          child: LanguageSelectionScreen(),
-                        ),
-                      ),
-                      GoRoute(
-                        path: Routes.deviceColor.name,
-                        name: Routes.deviceColor.name,
-                        parentNavigatorKey: menuNavigatorKey,
-                        pageBuilder: (context, state) => const CupertinoPage(
-                          child: DeviceColorSelectionScreen(),
-                        ),
-                      ),
-                      GoRoute(
-                        path: Routes.librarySettings.name,
-                        name: Routes.librarySettings.name,
-                        parentNavigatorKey: menuNavigatorKey,
-                        pageBuilder: (context, state) =>
-                            const CupertinoPage(child: LibrarySettingsScreen()),
-                        routes: [
-                          GoRoute(
-                            path: Routes.missingTracks.name,
-                            name: Routes.missingTracks.name,
-                            parentNavigatorKey: rootNavigatorKey,
-                            pageBuilder: (context, state) =>
-                                const CupertinoPage(
-                                  child: ScreenPageContent(
-                                    child: MissingTracksScreen(),
-                                  ),
-                                ),
-                          ),
-                          GoRoute(
-                            path: Routes.excludeDirectories.name,
-                            name: Routes.excludeDirectories.name,
-                            parentNavigatorKey: rootNavigatorKey,
-                            onExit: (context, state) async {
-                              final changed = ref
-                                  .read(excludedDirectoriesProvider.notifier)
-                                  .takeExclusionChanges();
-                              if (!changed) return true;
-                              await ref
-                                  .read(
-                                    settingsPreferencesControllerProvider
-                                        .notifier,
-                                  )
-                                  .refreshLibrary();
-                              return true;
-                            },
-                            pageBuilder: (context, state) =>
-                                const CupertinoPage(
-                                  child: ScreenPageContent(
-                                    child: ExcludeDirectoriesScreen(),
-                                  ),
-                                ),
-                          ),
-                        ],
                       ),
                     ],
                   ),
