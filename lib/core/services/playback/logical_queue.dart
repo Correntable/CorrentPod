@@ -14,9 +14,13 @@ class LogicalQueue {
   int _total = 0;
   int index = 0;
 
-  /// Songs explicitly queued by the user (to keep them right after the
-  /// current song when the shuffle mode changes).
+  /// Songs queued with "Play next" (to keep them right after the current
+  /// song when the shuffle mode changes).
   final Set<int> _queued = {};
+
+  /// Songs queued with "Add to queue" (to keep them at the end of the queue
+  /// when the shuffle mode changes).
+  final Set<int> _appended = {};
 
   /// Songs that have entered the explored part of the queue, in their
   /// original playback order. This is a high-water mark: going backwards
@@ -55,6 +59,7 @@ class LogicalQueue {
     index = initialIndex;
     _total = length;
     _queued.clear();
+    _appended.clear();
     _exploredOrder.clear();
     _explored.clear();
     _order = List.generate(length, (index) => index);
@@ -134,22 +139,25 @@ class LogicalQueue {
     return song;
   }
 
-  /// Places [songs] after the current one.
+  /// Places [songs] right after the current one ("Play next") or at the end
+  /// of the queue ("Add to queue").
   void queue(List<int> songs, {required bool playNext}) {
     if (songs.isEmpty) return;
     final moving = songs.toSet();
     _order.removeWhere(moving.contains);
-    final current = _order.indexOf(index);
-    // Never insert into the explored prefix, even if the user has navigated
-    // backwards into it.
-    var at = max(current + 1, _exploredOrder.length);
-    if (!playNext) {
-      while (at < _order.length && _queued.contains(_order[at])) {
-        at++;
-      }
+    if (playNext) {
+      final current = _order.indexOf(index);
+      // Never insert into the explored prefix, even if the user has navigated
+      // backwards into it.
+      final at = max(current + 1, _exploredOrder.length);
+      _order.insertAll(at, songs);
+      _queued.addAll(songs);
+      _appended.removeAll(moving);
+    } else {
+      _order.addAll(songs);
+      _appended.addAll(songs);
+      _queued.removeAll(moving);
     }
-    _order.insertAll(at, songs);
-    _queued.addAll(songs);
     _indexPositions();
   }
 
@@ -183,13 +191,16 @@ class LogicalQueue {
     final current = keepCurrent && _order.contains(index) ? index : null;
 
     final pending = <int>[];
+    final trailing = <int>[];
     if (current != null) {
       final from = _order.indexOf(current) + 1;
       for (var i = from; i < _order.length; i++) {
         if (_queued.contains(_order[i])) pending.add(_order[i]);
+        if (_appended.contains(_order[i])) trailing.add(_order[i]);
       }
     } else {
       _queued.clear();
+      _appended.clear();
     }
 
     switch (shuffleMode) {
@@ -205,7 +216,7 @@ class LogicalQueue {
           // The current song and the songs queued by the user stay first, the
           // rest is ordered avoiding clashes with them.
           final head = <int>[?current, ...pending];
-          final placed = head.toSet();
+          final placed = {...head, ...trailing};
           final pool = _order.where((song) => !placed.contains(song)).toList();
           _order = [
             ...head,
@@ -235,6 +246,12 @@ class LogicalQueue {
           ? _exploredOrder.length
           : max(_order.indexOf(current) + 1, _exploredOrder.length);
       _order.insertAll(insertion, pending);
+    }
+
+    if (trailing.isNotEmpty) {
+      final moving = trailing.toSet();
+      _order.removeWhere(moving.contains);
+      _order.addAll(trailing);
     }
 
     // Reordering may only affect the unexplored tail. The explored prefix is
