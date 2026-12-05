@@ -18,10 +18,11 @@ DONE
 - In the original Classipod, Shuffle Song or (now) Shake to Shuffle overwrite the "Shuffle" setting in the "Setting" screen. This cause the app then to play in shuffle mode whaterver play list you might select. I'm trying to let the "Shuffle" setting to be indipendent from any launch of "Shuffle Song" so that you can choose how the app behave when launching a song from the Artist/Album menu
 - "Info" screen in the settings, as in old iPods
 - Cover Flow sorted by artist, then by album release year, then alphabetically, as in the old good Apple Cover Flow
+- New About screen
+
 
 TO-DO
 - Lockscreen behaviour described above as an option
-- New About screen
 - Better Now Playing texts positioning
 - Playlists
 - New icon
